@@ -96,6 +96,8 @@ python scripts/run_models.py                 # model + reconciliation backtest, 
 python scripts/run_challengers.py           # Prophet, ETS, ARIMA challengers, about 25 minutes (resumable)
 python scripts/run_robustness.py            # the raw-index panel and backtest, about 4 minutes
 python scripts/build_notebooks.py --execute  # notebooks 01-06 on the real data
+python scripts/download_data.py --latest     # each month: Zillow's newest release, beside the recorded one
+python scripts/score_forward.py              # score the forecasts frozen in September 2026
 python scripts/build_app_data.py             # the demo's extract (app/data/)
 pip install -r app/requirements.txt && streamlit run app/streamlit_app.py
 ```

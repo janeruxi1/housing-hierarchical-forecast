@@ -39,3 +39,24 @@ def test_seasonal_naive_repeats_last_years_growth():
     for h, row in zip((1, 3), out.itertuples()):
         assert np.isclose(row.pred, L["US"].iloc[20 - 12 + h] - L["US"].iloc[20 - 12], atol=1e-6)
     assert np.allclose(out["pred"], out["actual"], atol=1e-6)            # a pure seasonal pattern is predicted exactly
+
+
+def test_newer_release_extends_the_panel_and_scores_frozen_forecasts(built, tmp_path):
+    """A release with one more month: same counties, one extra month, and a 1-month outcome to score."""
+    from housing import finaltest as ft
+
+    raw, smoothed = data_dirs()
+    wide = pd.read_csv(raw / "zhvi_county.csv", dtype={"StateCodeFIPS": str, "MunicipalCodeFIPS": str})
+    last = [c for c in wide.columns if c[:2] in ("19", "20")][-1]
+    nxt = (pd.Timestamp(last) + pd.offsets.MonthEnd(1)).strftime("%Y-%m-%d")
+    wide[nxt] = wide[last] * 1.01                                         # every county up 1% next month
+    (raw / "latest").mkdir(exist_ok=True)
+    wide.to_csv(raw / "latest" / "zhvi_county.csv", index=False)
+    out = tmp_path / "processed_latest"
+    audit = build_raw_panel(raw, smoothed, out, name="latest/zhvi_county.csv", extend=True)
+    assert audit["counties_with_full_raw_history"] == audit["counties_in_smoothed_panel"]
+    L = bt.log_wide(pd.read_parquet(out / "hierarchy_month.parquet"))
+    assert L.index[-1] == pd.Timestamp(nxt)
+    frozen = pd.DataFrame({"method": "naive", "h": [1, 3], "unique_id": "US", "pred_pct": 0.0, "origin": last})
+    got = ft.score_forward(frozen, L)
+    assert list(got["h"]) == [1] and np.isclose(got["actual_pct"].iloc[0], 100 * np.log(1.01), atol=1e-6)

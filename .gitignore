@@ -20,3 +20,5 @@ data/synthetic/
 
 # Private notes (not pushed to GitHub)
 reports/prep/
+# The panel rebuilt from Zillow's newest release, to score the frozen forecasts (scripts/score_forward.py)
+data/processed_latest/

@@ -74,11 +74,21 @@ def save(name: str, content: bytes, url: str, manifest: dict) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--force", action="store_true", help="re-download files that already exist")
+    ap.add_argument("--latest", action="store_true",
+                    help="only fetch Zillow's newest county file into data/raw/latest/ (to score the frozen forecasts; "
+                         "the recorded results keep using data/raw/zhvi_county.csv)")
     args = ap.parse_args(argv)
     RAW.mkdir(parents=True, exist_ok=True)
     mpath = RAW / "manifest.json"
     manifest = json.loads(mpath.read_text()) if mpath.exists() else {}
 
+    if args.latest:
+        name, url = "latest/zhvi_county.csv", ZILLOW_FILES["zhvi_county.csv"]
+        print(f"-> {name}")
+        save(name, fetch(url), url, manifest)
+        mpath.write_text(json.dumps(manifest, indent=2, sort_keys=True))
+        print("\nNext: python scripts/score_forward.py")
+        return 0
     jobs = list(ZILLOW_FILES.items()) + list(CENSUS_FILES.items())
     jobs += [(f"fred/{s}.csv", FRED_CSV.format(series=s)) for s in [*FRED_NATIONAL, *FRED_STATE_UNEMP]]
     failed = []

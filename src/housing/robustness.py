@@ -24,17 +24,26 @@ from housing.hierarchy import aggregate, node_table, summing_matrix
 RAW_FILE = "zhvi_county_raw.csv"
 
 
-def build_raw_panel(raw: Path, smoothed: Path, out: Path) -> dict:
-    """Write the raw-index versions of the processed tables to `out`, keeping the smoothed panel's
-    counties and weights. Counties without a full raw history are dropped (and reported)."""
+def build_raw_panel(raw: Path, smoothed: Path, out: Path, name: str = RAW_FILE, extend: bool = False,
+                    start: str = START) -> dict:
+    """Write versions of the processed tables built from county file `name` to `out`, keeping the
+    smoothed panel's counties and weights. Counties without a full history are dropped (and reported).
+
+    extend=True keeps months after the panel's last month (used to score frozen forecasts against a
+    newer Zillow release, notebook 05 section 5 and scripts/score_forward.py). `start` limits the
+    months built (and so the months a county needs): scoring from a forecast date needs nothing earlier."""
     out.mkdir(parents=True, exist_ok=True)
     base = pd.read_parquet(smoothed / "county_month.parquet")
     meta = base.drop_duplicates("fips")[["fips", "county", "state", "metro", "hu"]]
-    rz = ingest.load_county_zhvi(raw, RAW_FILE)
+    rz = ingest.load_county_zhvi(raw, name)
     rz = rz[rz["fips"].isin(meta["fips"])]
     wide = np.log(rz.pivot(index="date", columns="fips", values="zhvi"))
     filled = wide.interpolate(limit=MAX_GAP, limit_area="inside")
     months = pd.DatetimeIndex(sorted(base["date"].unique()))
+    months = months[months >= pd.Timestamp(start)]
+    if extend:
+        later = rz.loc[rz["date"] > months[-1], "date"].unique()
+        months = months.append(pd.DatetimeIndex(sorted(later)))
     filled = filled.reindex(months)
     full = filled.notna().all()
     keep = full[full].index
@@ -46,7 +55,7 @@ def build_raw_panel(raw: Path, smoothed: Path, out: Path) -> dict:
     }
     long = np.exp(filled[keep]).stack().rename("zhvi").reset_index().rename(columns={"level_0": "date"})
     panel = long.merge(meta, on="fips")
-    panel = panel[panel["date"] >= START]
+    panel = panel[panel["date"] >= pd.Timestamp(start)]
     panel["value"] = panel["zhvi"] * panel["hu"]
     panel = panel[["fips", "county", "state", "metro", "date", "zhvi", "hu", "value"]].sort_values(["fips", "date"])
     panel.to_parquet(out / "county_month.parquet", index=False)
@@ -65,7 +74,7 @@ def build_raw_panel(raw: Path, smoothed: Path, out: Path) -> dict:
     audit["nodes_by_level"] = {k: int(len(v)) for k, v in tags.items()}
     for name in ("macro_month.parquet", "state_unemp.parquet"):      # the drivers do not change
         shutil.copyfile(smoothed / name, out / name)
-    (out / "raw_panel_audit.json").write_text(json.dumps(audit, indent=2))
+    (out / "panel_audit.json").write_text(json.dumps(audit, indent=2))
     return audit
 
 

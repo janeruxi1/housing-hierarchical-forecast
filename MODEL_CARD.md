@@ -90,5 +90,6 @@ only data available at its date, and a test checks this. RMSE of 12-month growth
 ## Maintenance
 Re-run monthly after Zillow's release on the 16th:
 `download_data.py` -> `build_data.py` -> `run_models.py` -> `run_challengers.py` -> `build_notebooks.py --execute`.
-Then score the forecasts frozen in `reports/metrics/05_forward_forecasts_2026-09.csv` (notebook 05, section 5).
+Each month, score the forecasts frozen in `reports/metrics/05_forward_forecasts_2026-09.csv`:
+`download_data.py --latest` -> `score_forward.py` (writes `reports/metrics/05_forward_scores.csv`).
 `tests/test_reported_numbers.py` fails if the README, memo or this card drift from the recorded results.

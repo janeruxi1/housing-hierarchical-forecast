@@ -249,7 +249,8 @@ shocks, backtest errors), never Zillow's county series, and `tests/test_app_data
 against the notebook records.
 
 **Left, in order of value.**
-1. Score the forecasts frozen in September 2026 (Phase 11) as new months arrive.
+1. Score the forecasts frozen in September 2026 (Phase 11) as new months arrive: `download_data.py --latest`,
+   then `score_forward.py`.
 2. A downturn scenario built from historical peak-to-trough losses by metro, in place of the linear
    recession scenario.
 3. Ranges recalibrated after large recent misses, so that 80% means 80%.

@@ -94,6 +94,11 @@ on the test dates is the no-change forecast (4.3 pp); combo+bottom_up ties momen
   joins the candidates (not declared the winner: it was added after this test was seen). Forecasts
   from September 2026 for every method are saved once and scored as new months arrive.
 
+**The forward test.** Every method's forecasts from September 2026 are frozen in
+`reports/metrics/05_forward_forecasts_2026-09.csv`. Each month `scripts/score_forward.py` rebuilds the same
+counties from Zillow's newest release and writes the scores so far to `reports/metrics/05_forward_scores.csv`.
+One month at a time is not evidence; the point is that these outcomes were unseen by every design choice.
+
 **Challengers** (nation, 49 states and the 50 largest metros; 50 largest metros shown, 12 months, 2023-25):
 
 | Method | RMSE | Test dates better than momentum (of 11) |
