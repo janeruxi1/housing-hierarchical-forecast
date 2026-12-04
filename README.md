@@ -6,6 +6,10 @@
 
 **[Decision memo](reports/decision_memo.md)** · **[Live demo](https://janeruxi1-housing-hierarchical-forecast.streamlit.app/)** · **[Full results](docs/results.md)** · **[Model card](MODEL_CARD.md)** · **[Phase by phase](docs/PHASES.md)**
 
+> **Question:** Where are US home values heading over the next year, and how hard would a rate rise hit each metro?<br>
+> **Answer:** Use this model for 1-month forecasts, ranking metros and rate stress (a 1-point rise: −0.8 to −2.1 pp nationally); a year out, budget on Zillow's level.<br>
+> **Why trust it:** A 47-date rolling backtest, a final test with its rules written first and reported although it failed, and a rebuild on Zillow's raw index.
+
 A mortgage lender, mortgage insurer or home-buying investor sets limits by state and by metro, and needs
 to know where home values are heading over the next year and how hard a rise in mortgage rates would hit
 each place. This project forecasts home values 1 to 12 months ahead for the nation, 49 states and 605 metro
@@ -15,28 +19,29 @@ checks every number below against the recorded results.
 
 ## Key results
 
-- **Clearly better at 1-3 months; a year out, no better than simple rules.** "The last 12 months' growth
-  continues" (momentum) is the usual shortcut. Over 47 quarterly forecast dates, 2014-2025, the chosen
-  forecast's metro error is 60% below momentum at 1 month and 35% at 3 months (95% intervals 52 to 67% and
-  23 to 45%), and both gains hold on 2023-2025 alone. At 12 months it is 14% below momentum, and in the
-  2022-23 rate shock it falls from 10.6 to 6.0 pp, 44% lower, but the 12-month interval runs from -4% to +33%:
-  it could be chance. A final test with its rules written down first (choose on 2014-2021, score once on
-  2023-2025) fails: the method the early years pick scores 7.6 pp against momentum's 4.5 pp, and no candidate
-  beats the no-change forecast (4.3 pp) a year out.
+- **A real edge at 1 month.** "The last 12 months' growth continues" (momentum) is the usual
+  shortcut. Over 47 quarterly forecast dates, 2014-2025, the chosen forecast's metro error is 60% below
+  momentum at 1 month and 35% at 3 months (95% intervals 52 to 67% and 23 to 45%), and both gains hold on
+  2023-2025 alone.
 - **On real prices, only the 1-month edge survives.** Zillow's headline index is smoothed and seasonally
   adjusted, which flatters short horizons. Rebuilt from the raw index and refitted, the forecast's metro
   error is still 32% below the best simple rule at 1 month (95% interval 25 to 39%), but at 3 months it is
   only 10% below a seasonal rule (-5% to +21%): most of that gain came from the smoothing.
+- **Same ranking as Zillow, higher level.** This model expects 3.2% national growth against Zillow's 1.1%.
+  The two rank metros alike (correlation 0.79 across 439 metros), so the memo budgets on Zillow's level and
+  uses this model for ranking and stress: with a 2-point rise, 45 of the 50 largest metros lose value.
+- **A rate rise is the main 12-month risk, and it is quoted as a range.** A sudden 1-point rise lowers
+  national growth by 0.8 to 2.1 pp ($0.45 to $1.2 trillion of housing value). High-beta Sun Belt metros take
+  about four times the hit of Rust Belt ones (Las Vegas -4.2 pp, Pittsburgh -1.0 pp).
+- **A year out, no better than simple rules.** At 12 months the error is 14% below momentum, and in the
+  2022-23 rate shock it falls from 10.6 to 6.0 pp, 44% lower, but the 12-month interval runs from -4% to +33%:
+  it could be chance. A final test with its rules written down first (choose on 2014-2021, score once on
+  2023-2025) fails: the method the early years pick scores 7.6 pp against momentum's 4.5 pp, and no candidate
+  beats the no-change forecast (4.3 pp) a year out.
 - **Prophet, ETS and ARIMA as challengers.** On the 50 largest metros in 2023-25, a damped-trend AutoETS has
   the lowest 12-month error (3.4 pp, better than momentum on 10 of 11 dates). AutoARIMA scores 5.1 pp, and
   Prophet 6.3 pp even after tuning on 2014-2021. Damped ETS joins the candidates, and forecasts frozen in
   September 2026 are the next real test.
-- **A rate rise is the main 12-month risk, and it is quoted as a range.** A sudden 1-point rise lowers
-  national growth by 0.8 to 2.1 pp ($0.45 to $1.2 trillion of housing value). High-beta Sun Belt metros take
-  about four times the hit of Rust Belt ones (Las Vegas -4.2 pp, Pittsburgh -1.0 pp).
-- **Same ranking as Zillow, higher level.** This model expects 3.2% national growth against Zillow's 1.1%.
-  The two rank metros alike (correlation 0.79 across 439 metros), so the memo budgets on Zillow's level and
-  uses this model for ranking and stress: with a 2-point rise, 45 of the 50 largest metros lose value.
 - **For a risk committee:** tighten limits in the ten most rate-sensitive large metros, plan on the 95%
   range (the 80% range covered only 73% of metro outcomes), and do not use the model for a recession.
 
@@ -64,6 +69,12 @@ Drawn from the recorded results by `scripts/make_readme_figure.py`.*
 Middle: this model against Zillow's forecast for 439 metros. Right: the US rate shock with and without the
 pandemic years in training, the range the memo quotes.*
 
+## Live demo
+
+[![The live demo](reports/figures/00_demo_screenshot.png)](https://janeruxi1-housing-hierarchical-forecast.streamlit.app/)
+
+*A still of the [live demo](https://janeruxi1-housing-hierarchical-forecast.streamlit.app/). The app sleeps after a few idle days; if it does, click "Yes, get this app back up" and it is ready in about a minute.*
+
 ## Data
 
 [Zillow Research](https://www.zillow.com/research/data/) home value index (ZHVI, middle tier, smoothed and
@@ -83,6 +94,22 @@ responses), never Zillow's county series.
 - **Ranges run narrow at turning points**, and Zillow restates its history, so the backtest uses today's
   series rather than what was known at each date.
 - **The level is optimistic** against Zillow, which also sees listings, inventory and demand data.
+
+## Decisions I made
+
+- **Forecast housing-stock value, not the index.** Zillow's index is an average, so county values do not
+  add up; index times housing units does, which makes counties sum exactly to metros, states and the nation.
+- **Make momentum the bar to beat, not "no change".** "Last year's growth continues" is the shortcut a
+  planner actually uses, and it is harder to beat.
+- **Write the final test's rules first, and keep the result when it failed.** I chose on 2014-2021 and
+  scored once on 2023-2025. The chosen method lost a year out, so I narrowed the claim to short horizons,
+  ranking and rate stress rather than switch to the challenger that won afterwards (damped ETS joins the
+  candidates but is not declared the winner).
+- **Take the level from Zillow, the ranking and stress from my model.** The two rank metros alike but my
+  level runs higher, so the memo budgets on the more conservative number.
+- **What I would do differently:** weight the selection rule toward the 12-month horizon the decision uses
+  and check each period, not only the average (which favoured trend-followers), and backtest on the data
+  as it was known at each date.
 
 <details>
 <summary><b>Run it</b></summary>
